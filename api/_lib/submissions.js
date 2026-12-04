@@ -29,6 +29,19 @@ function getClient() {
 }
 
 /**
+ * Lightweight read used by the daily keep-alive cron. Supabase pauses free
+ * projects after a period of inactivity; one real query per day prevents that.
+ * Returns no row data.
+ */
+export async function pingDatabase() {
+  const { error } = await getClient()
+    .from(TABLE)
+    .select("id", { head: true, count: "exact" })
+    .limit(1);
+  if (error) throw new Error(error.message);
+}
+
+/**
  * Insert a submission row with status "received" and email_status "pending".
  * Returns the new row id.
  */
