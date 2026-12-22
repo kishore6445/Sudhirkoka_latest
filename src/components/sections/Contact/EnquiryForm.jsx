@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { enquiryData } from "./enquiryData";
+import HoneypotField from "../../forms/HoneypotField";
 
 export default function EnquiryForm({
   onSuccess,
 }) {
+  const startedAt = useRef(Date.now());
+  const honeypotRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -83,6 +86,10 @@ export default function EnquiryForm({
         body: JSON.stringify({
           formKey: "enquiry",
           fields,
+          meta: {
+            startedAt: startedAt.current,
+            website: honeypotRef.current?.value || "",
+          },
           replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
             ? form.email
             : undefined,
@@ -109,6 +116,8 @@ export default function EnquiryForm({
       className="enquiry-form"
       onSubmit={handleSubmit}
     >
+
+      <HoneypotField inputRef={honeypotRef} />
 
       {/* =================================================
           HEADER
