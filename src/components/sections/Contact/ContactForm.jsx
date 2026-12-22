@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { contactData } from "./contactData";
+import HoneypotField from "../../forms/HoneypotField";
 
 export default function ContactForm({ onSuccess }) {
+    const startedAt = useRef(Date.now());
+    const honeypotRef = useRef(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -107,6 +110,10 @@ export default function ContactForm({ onSuccess }) {
                 body: JSON.stringify({
                     formKey: "lets-talk",
                     fields,
+                    meta: {
+                        startedAt: startedAt.current,
+                        website: honeypotRef.current?.value || "",
+                    },
                     replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
                         ? form.email
                         : undefined,
@@ -148,6 +155,8 @@ export default function ContactForm({ onSuccess }) {
             className="contact-form"
             onSubmit={handleSubmit}
         >
+
+            <HoneypotField inputRef={honeypotRef} />
 
             {/* =====================================================
                 HEADER

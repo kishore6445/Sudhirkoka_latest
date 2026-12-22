@@ -41,6 +41,34 @@ const FORM_RULES = {
   },
 };
 
+const MIN_FILL_MS = 4000;
+const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Returns a reason string when the request looks automated, otherwise null.
+ * Bots are answered with a fake success so they don't learn to adapt.
+ */
+function detectSpam({ slug, meta, fields }) {
+  if (!meta || typeof meta !== "object") return "missing-meta";
+
+  if (typeof meta.website === "string" && meta.website.trim() !== "") {
+    return "honeypot";
+  }
+
+  const startedAt = Number(meta.startedAt);
+  if (!Number.isFinite(startedAt)) return "missing-timestamp";
+
+  const elapsed = Date.now() - startedAt;
+  if (elapsed < MIN_FILL_MS || elapsed > MAX_FORM_AGE_MS) return "timing";
+
+  // Observed bot pattern: the free-text challenge is only digits, never words.
+  if (slug === "enquiry" && !/\p{L}/u.test(fields["Challenge"] || "")) {
+    return "no-letters-in-challenge";
+  }
+
+  return null;
+}
+
 export default async function handler(req, res) {
   if (!requireMethod(req, res, ["POST"])) return;
 
@@ -51,7 +79,7 @@ export default async function handler(req, res) {
     return badRequest(res, "Invalid request");
   }
 
-  const { formKey, fields, replyTo, filePath } = body || {};
+  const { formKey, fields, replyTo, filePath, meta } = body || {};
 
   if (!isNonEmptyString(formKey, { max: 64 })) {
     return badRequest(res, "Missing form identifier");
@@ -91,6 +119,12 @@ export default async function handler(req, res) {
     if (rules.consent && String(safeFields[rules.consent] || "").toLowerCase() !== "yes") {
       return badRequest(res, "Consent is required to submit this form.");
     }
+  }
+
+  const spamReason = detectSpam({ slug, meta, fields: safeFields });
+  if (spamReason) {
+    console.warn(`[forms] Dropped likely spam for "${slug}": ${spamReason}`);
+    return ok(res, { id: null });
   }
 
   // Persist the submission FIRST, so it is never lost even if email fails.

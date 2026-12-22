@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     ArrowRight,
     X,
@@ -175,6 +175,8 @@ const ShareStoryModal = ({
 }) => {
 
     const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const startedAt = useRef(Date.now());
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -488,6 +490,7 @@ const ShareStoryModal = ({
                 body: JSON.stringify({
                     formKey: FORM_KEY,
                     fields: buildFields(formData),
+                    meta: { startedAt: startedAt.current },
                     ...(replyTo ? { replyTo } : {}),
                     ...(filePath ? { filePath } : {}),
                 }),
